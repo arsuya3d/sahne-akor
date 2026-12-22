@@ -8,8 +8,23 @@
   "theme_color": "#0d0d10",
   "lang": "tr",
   "icons": [
-    { "src": "icon6-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icon6-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icon6-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icon7-mac-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon7-mac-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon7-mask-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
