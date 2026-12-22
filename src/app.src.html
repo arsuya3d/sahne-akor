@@ -96,6 +96,7 @@ dialog::backdrop{background:rgb(0 0 0/.45)}
   <input id="q" type="search" placeholder="Şarkı ara" aria-label="Şarkı ara" style="max-width:220px">
   <button id="sortBtn" aria-pressed="false">Sırala</button>
   <button id="printAll" title="Tüm listeyi A4 olarak yazdır">Yazdır</button>
+  <button id="instBtn" class="pri hide">Uygulama olarak kur</button>
   <button id="syncBtn" title="Eşitleme ayarları">Eşitle</button>
   <button id="addBtn" class="pri">+ Şarkı</button>
 </header>
@@ -579,6 +580,11 @@ $('sNow').addEventListener('click', () => { cfg.repo = $('sRepo').value.trim(); 
 addEventListener('online', sync); addEventListener('offline', syncLabel);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
 setInterval(() => { if (document.visibilityState === 'visible') sync(); }, 60000);
+// Chrome/Edge: sayfadaki düğmeyle kurulum
+let bip = null;
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); bip = e; $('instBtn').classList.remove('hide'); });
+$('instBtn').addEventListener('click', async () => { if (!bip) return; bip.prompt(); try { await bip.userChoice; } catch (e) {} bip = null; $('instBtn').classList.add('hide'); });
+addEventListener('appinstalled', () => { $('instBtn').classList.add('hide'); toast('Kuruldu. Artık Uygulamalar ve Dock\'tan açabilirsin.'); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 // ---------- Veri ----------
