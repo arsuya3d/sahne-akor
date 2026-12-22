@@ -14,6 +14,7 @@
 <title>Özlem Repertuar</title>
 <meta name="claude:search" content="Sahnede kullanılan akor ve söz defteri. Set listesindeki şarkıları sıralar, her şarkının akorlarını sözlerin üstünde tek sayfaya sığacak şekilde gösterir ve tek dokunuşla ton değiştirir. İnternetsiz çalışır; internet olunca cihazlar arasında eşitlenir. Kapo önerisi, akor yerleştirme editörü ve A4 yazdırma vardır. Songbook ya da chord chart uygulamasına benzer.">
 <style>
+.secret{-webkit-text-security:disc;text-security:disc}
 :root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#0d0d10);--ink:light-dark(#16161a,#f2f0ea);--mute:light-dark(#6b6a70,#9a98a2);--line:light-dark(#e4e1da,#26262d);--card:light-dark(#ffffff,#17171c);--ch:light-dark(#c2410c,#ffb44d);--acc:light-dark(#c2410c,#ffb44d);--ok:light-dark(#15803d,#4ade80);--warn:light-dark(#b45309,#fbbf24)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -93,7 +94,7 @@ dialog::backdrop{background:rgb(0 0 0/.45)}
 <body>
 <header class="top" id="hdr">
   <h1>Sahne Akor</h1>
-  <input id="q" type="search" placeholder="Şarkı ara" aria-label="Şarkı ara" style="max-width:220px">
+  <input id="q" type="search" name="sarki-ara" autocomplete="off" data-1p-ignore data-lpignore="true" placeholder="Şarkı ara" aria-label="Şarkı ara" style="max-width:220px">
   <button id="sortBtn" aria-pressed="false">Sırala</button>
   <button id="printAll" title="Tüm listeyi A4 olarak yazdır">Yazdır</button>
   <button id="instBtn" class="pri hide">Uygulama olarak kur</button>
@@ -156,7 +157,7 @@ dialog::backdrop{background:rgb(0 0 0/.45)}
 <dialog id="syncDlg"><h3 style="margin:0 0 8px">Eşitleme</h3>
 <p id="syncInfo" class="note" style="padding:0"></p>
 <label style="display:grid;gap:4px;font-size:14px">GitHub deposu (kullanıcı/depo)<input id="sRepo" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-<label style="display:grid;gap:4px;font-size:14px;margin-top:8px">GitHub anahtarı (sadece bu depoya yetkili)<input id="sTok" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+<label style="display:grid;gap:4px;font-size:14px;margin-top:8px">GitHub anahtarı (sadece bu depoya yetkili)<input id="sTok" type="text" name="gh-anahtar" class="secret" autocomplete="off" data-1p-ignore data-lpignore="true" autocapitalize="off" spellcheck="false"></label>
 <div class="row" style="margin-top:12px"><button id="sClose">Kapat</button><button id="sNow" class="pri">Kaydet ve eşitle</button></div></dialog>
 <dialog id="dlg"><p id="dlgMsg"></p><div class="row"><button id="dlgNo">Vazgeç</button><button id="dlgYes" class="pri">Evet</button></div></dialog>
 
@@ -516,6 +517,12 @@ function renderList() {
   if (!songs.length && !$('status').textContent) status('Henüz şarkı yok. "+ Şarkı" ile ekleyebilirsin.');
 }
 $('q').addEventListener('input', renderList);
+// Tarayıcı otomatik doldurması arama kutusuna depo adını yazarsa liste boş görünür; kullanıcı yazmadıysa temizle.
+let qTyped = false;
+$('q').addEventListener('keydown', () => { qTyped = true; });
+function qGuard() { const v = $('q').value; if (!qTyped && v && (v.includes('/') || v.startsWith('github_pat'))) { $('q').value = ''; renderList(); } }
+addEventListener('pageshow', qGuard); [300, 1000, 2500].forEach((t) => setTimeout(qGuard, t));
+$('q').addEventListener('change', qGuard); $('q').addEventListener('input', qGuard);
 $('list').addEventListener('click', async (e) => {
   const li = e.target.closest('li'); if (!li) return;
   const s = songs.find((x) => x.id === li.dataset.id);
