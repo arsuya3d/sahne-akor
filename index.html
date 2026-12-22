@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0d0d10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sahne Akor">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Sahne Akor</title>
+<meta name="claude:search" content="Sahnede kullanılan akor ve söz defteri. Set listesindeki şarkıları sıralar, her şarkının akorlarını sözlerin üstünde tek sayfaya sığacak şekilde gösterir ve tek dokunuşla ton değiştirir. İnternetsiz çalışır; internet olunca cihazlar arasında eşitlenir. Kapo önerisi, akor yerleştirme editörü ve A4 yazdırma vardır. Songbook ya da chord chart uygulamasına benzer.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#0d0d10);--ink:light-dark(#16161a,#f2f0ea);--mute:light-dark(#6b6a70,#9a98a2);--line:light-dark(#e4e1da,#26262d);--card:light-dark(#ffffff,#17171c);--ch:light-dark(#c2410c,#ffb44d);--acc:light-dark(#c2410c,#ffb44d);--ok:light-dark(#15803d,#4ade80);--warn:light-dark(#b45309,#fbbf24)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,select,input,textarea{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:44px;min-width:44px;padding:0 14px;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);color:light-dark(#fff,#1a1206);border-color:transparent;font-weight:600}
+button.ghost{background:transparent;border-color:transparent}
+input,select,textarea{background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 12px;font-size:16px;width:100%}
+textarea{font-family:ui-monospace,Menlo,monospace;font-size:15px;line-height:1.45}
+.hide{display:none!important}
+header.top{display:flex;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5;flex-wrap:wrap}
+header.top h1{font-size:22px;margin:0 auto 0 0;font-weight:800;letter-spacing:-.01em}
+.note{color:var(--mute);font-size:14px;padding:8px 14px}
+/* Liste */
+#list{list-style:none;margin:0;padding:0 8px 40px;max-width:900px;margin-inline:auto}
+#list li{display:flex;align-items:center;gap:10px;padding:8px 6px;border-bottom:1px solid var(--line)}
+#list .no{width:2.2em;text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}
+#list .t{flex:1;cursor:pointer;padding:4px 0}
+#list .t b{display:block;font-size:18px;font-weight:600;line-height:1.25}
+#list .t span{color:var(--mute);font-size:14px}
+.badge{font-weight:800;color:var(--ch);min-width:3.2em;text-align:center;font-size:17px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--warn);flex:none}
+.dot.ok{background:var(--ok)}
+.mv{display:none;gap:4px}
+body.sorting .mv{display:flex}
+body.sorting #list .t{cursor:default}
+/* Sahne */
+#stage{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;z-index:10;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#stage .bar{display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+#stage .ttl{flex:1 1 200px;line-height:1.2}
+#stage .ttl b{font-size:19px;font-weight:800}
+#stage .ttl span{color:var(--mute);font-size:14px;margin-left:6px}
+.keybox{display:flex;align-items:center;gap:4px}
+.keybox output{font-size:22px;font-weight:800;color:var(--ch);min-width:3em;text-align:center}
+.capo{font-size:13px;color:var(--mute)}
+#sheet{flex:1;min-height:0;overflow:hidden;padding:10px 16px}
+#sheet.scroll{overflow-y:auto;-webkit-overflow-scrolling:touch}
+#sheetIn{column-gap:36px;column-rule:1px solid var(--line)}
+.more{position:sticky;bottom:0;text-align:center;font-size:13px;font-weight:700;color:var(--mute);background:var(--bg);padding:2px}
+.ln{break-inside:avoid;white-space:pre-wrap;line-height:1.15;margin:0 0 .15em}
+.ln .seg{display:inline-flex;flex-direction:column;vertical-align:bottom}
+.ln .c{color:var(--ch);font-weight:800;font-size:.92em;min-height:1.1em;padding-right:.35em;white-space:pre}
+.ln .w{white-space:pre}
+.ln.has .w:empty::after{content:"\00a0"}
+.ln.chords{color:var(--ch);font-weight:800;word-spacing:.5em}
+.ln.lab{font-weight:800;margin-top:.5em;text-transform:none;color:var(--mute);font-size:.85em}
+.ln.cmt{font-weight:700;font-style:italic;color:var(--mute);margin:.25em 0 .35em}
+.ln.chorus{border-left:3px solid var(--ch);padding-left:.5em}
+.gap{height:.55em;break-inside:avoid}
+.unv{font-size:12px;color:var(--warn);font-weight:600}
+/* Editör */
+#edit{max-width:900px;margin:0 auto;padding:14px 14px 60px;display:grid;gap:12px}
+#edit label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.row>*{flex:1 1 160px}
+.pal{display:flex;flex-wrap:wrap;gap:6px}
+.pal button{font-weight:800;color:var(--ch);min-width:56px}
+.pal button[aria-pressed=true]{background:var(--acc);color:light-dark(#fff,#1a1206)}
+#place{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card);font-size:18px;line-height:1}
+#place .pl{margin:0 0 10px;display:flex;flex-wrap:wrap;gap:0 .3em;align-items:flex-end}
+#place .wd{display:inline-flex;flex-direction:column;cursor:pointer;padding:2px 1px;border-radius:6px}
+#place .wd:hover{background:light-dark(#f4efe6,#222229)}
+#place .wd i{font-style:normal;color:var(--ch);font-weight:800;font-size:.85em;min-height:1.1em}
+@media(max-width:600px){#stage .bar{gap:4px;padding:4px 6px}#stage .bar button{padding:0 8px}#back{order:-3}#stage .ttl{order:-2;flex:1 1 calc(100% - 170px)}#prev,#next{order:-1}#stage .ttl b{font-size:17px}.capo{font-size:12px;flex:1 1 auto}.keybox output{font-size:20px;min-width:2.6em}}
+#pasteBox{display:grid;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line)}#pasteBox a{color:var(--acc);font-weight:600;min-height:44px;display:flex;align-items:center}
+#toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;z-index:50;max-width:calc(100vw - 32px)}
+#printArea{position:absolute;left:-10000px;top:0;background:#fff}
+@media print{@page{size:A4;margin:10mm}html,body{height:auto;background:#fff!important;padding:0!important}body>*:not(#printArea){display:none!important}#printArea{position:static}}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);max-width:420px}
+dialog::backdrop{background:rgb(0 0 0/.45)}
+@media (prefers-reduced-motion:no-preference){button{transition:background .15s}}
+</style>
+</head>
+<body>
+<header class="top" id="hdr">
+  <h1>Sahne Akor</h1>
+  <input id="q" type="search" placeholder="Şarkı ara" aria-label="Şarkı ara" style="max-width:220px">
+  <button id="sortBtn" aria-pressed="false">Sırala</button>
+  <button id="printAll" title="Tüm listeyi A4 olarak yazdır">Yazdır</button>
+  <button id="syncBtn" title="Eşitleme ayarları">Eşitle</button>
+  <button id="addBtn" class="pri">+ Şarkı</button>
+</header>
+<p class="note" id="status">Yükleniyor…</p>
+<ol id="list"></ol>
+
+<section id="stage" class="hide" aria-label="Sahne görünümü">
+  <div class="bar">
+    <button id="back" aria-label="Listeye dön">☰</button>
+    <button id="prev" aria-label="Önceki şarkı">‹</button>
+    <div class="ttl"><b id="sTitle"></b><span id="sArtist"></span> <span class="unv" id="sUnv"></span></div>
+    <div class="keybox">
+      <button id="kDown" aria-label="Yarım ses aşağı">−</button>
+      <output id="kOut"></output>
+      <button id="kUp" aria-label="Yarım ses yukarı">+</button>
+    </div>
+    <div class="capo" id="capo"></div>
+    <button id="kReset" class="ghost" title="Orijinal tona dön">Orijinal</button>
+    <button id="viewToggle" class="ghost">Şema</button>
+    <button id="editBtn" class="ghost">Düzenle</button>
+    <button id="printOne" class="ghost" title="Bu şarkıyı A4 olarak yazdır">Yazdır</button>
+    <button id="next" aria-label="Sonraki şarkı">›</button>
+  </div>
+  <div id="pasteBox" class="hide">
+    <a id="gLink" target="_blank" rel="noopener">Google'da sözleri bul ↗</a>
+    <textarea id="pasteIn" rows="3" placeholder="Sözleri kopyalayıp buraya yapıştır. Akorlar otomatik yerleşir ve kaydedilir."></textarea>
+  </div>
+  <div id="sheet"></div>
+</section>
+
+<section id="editWrap" class="hide">
+  <header class="top"><h1 id="eHead">Şarkıyı düzenle</h1><button id="eCancel">Vazgeç</button><button id="eSave" class="pri">Kaydet</button></header>
+  <div id="edit">
+    <div class="row">
+      <label>Şarkı adı<input id="eTitle"></label>
+      <label>Sanatçı<input id="eArtist"></label>
+    </div>
+    <div class="row">
+      <label>Orijinal ton<select id="eKey"></select></label>
+      <label style="flex:0 1 auto;display:flex;align-items:center;gap:8px;color:var(--ink)"><input id="eVer" type="checkbox" style="width:24px;min-height:24px">Orijinal ton kayda karşı doğrulandı</label>
+    </div>
+    <label>Akor şeması (orijinal tonda; bölüm adı köşeli parantezde, akorlar boşlukla)
+      <textarea id="eChart" rows="9" placeholder="[Giriş]&#10;Am F C G&#10;[Kıta]&#10;Am F&#10;C G"></textarea></label>
+    <label>Sözler (Müzik uygulamasından kopyalayıp yapıştır; kıtalar arasında boş satır bırak)
+      <textarea id="eLyr" rows="12" placeholder="Sözleri buraya yapıştır"></textarea></label>
+    <div class="row"><button id="eSimplify">Tekrarları sadeleştir</button><button id="eAuto">Akorları otomatik dağıt</button><button id="ePlaceBtn">Akor yerleştir</button><button id="eDel" class="ghost" style="flex:0 0 auto;color:var(--warn)">Şarkıyı sil</button></div>
+    <div id="placeWrap" class="hide">
+      <p class="note" style="padding:0">Önce bir akor seç, sonra kelimeye dokun. Kelimedeki akora tekrar dokunursan silinir. Akorlar orijinal tonda yazılır.</p>
+      <div class="pal" id="pal"></div>
+      <div id="place"></div>
+    </div>
+  </div>
+</section>
+
+<div id="toast" class="hide" role="status"></div>
+<div id="printArea" aria-hidden="true"></div>
+<dialog id="syncDlg"><h3 style="margin:0 0 8px">Eşitleme</h3>
+<p id="syncInfo" class="note" style="padding:0"></p>
+<label style="display:grid;gap:4px;font-size:14px">GitHub deposu (kullanıcı/depo)<input id="sRepo" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+<label style="display:grid;gap:4px;font-size:14px;margin-top:8px">GitHub anahtarı (sadece bu depoya yetkili)<input id="sTok" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+<div class="row" style="margin-top:12px"><button id="sClose">Kapat</button><button id="sNow" class="pri">Kaydet ve eşitle</button></div></dialog>
+<dialog id="dlg"><p id="dlgMsg"></p><div class="row"><button id="dlgNo">Vazgeç</button><button id="dlgYes" class="pri">Evet</button></div></dialog>
+
+<script>// Ton motoru: akor ayrıştırma, tona duyarlı transpoz, kapo önerisi.
+// Tarayıcıda window.Ton, Node'da module.exports.
+(function (root) {
+  const LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+  const NAT = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  const ACC = { '': 0, '#': 1, 'b': -1, '##': 2, 'bb': -2 };
+
+  // Her perde sınıfı için tercih edilen ton yazımı (gitarcı dostu).
+  const MAJOR_KEYS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+  const MINOR_KEYS = ['Cm', 'C#m', 'Dm', 'Ebm', 'Em', 'Fm', 'F#m', 'Gm', 'G#m', 'Am', 'Bbm', 'Bm'];
+
+  // Tonikten yarım ses aralığı -> dizi derecesi (harf adımı).
+  // 6 (triton) ayrı ele alınır.
+  const DEGREE = { 0: 0, 1: 1, 2: 1, 3: 2, 4: 2, 5: 3, 7: 4, 8: 5, 9: 5, 10: 6, 11: 6 };
+
+  const mod = (n, m) => ((n % m) + m) % m;
+
+  function parseNote(s) {
+    const m = /^([A-G])(##|bb|#|b)?$/.exec(s);
+    if (!m) return null;
+    return { letter: m[1], acc: m[2] || '', pc: mod(NAT[m[1]] + ACC[m[2] || ''], 12) };
+  }
+
+  // Akor: kök + nitelik + (/bas). Kök ayrıştırılamazsa null.
+  const CHORD_RE = /^([A-G](?:#|b)?)([^/\s]*)(?:\/([A-G](?:#|b)?))?$/;
+  const QUALITY_OK = /^(?:m(?!aj)|maj|min|dim|aug|sus|add|M|\+|-|°|ø|Δ|[0-9]|\(|\)|b|#|,|no|alt|omit)*$/;
+
+  function parseChord(s) {
+    const m = CHORD_RE.exec(s);
+    if (!m) return null;
+    if (!QUALITY_OK.test(m[2])) return null;
+    return { root: parseNote(m[1]), quality: m[2], bass: m[3] ? parseNote(m[3]) : null };
+  }
+  const isChord = (s) => parseChord(s) !== null;
+
+  function parseKey(k) {
+    const m = /^([A-G](?:#|b)?)(m?)$/.exec((k || '').trim());
+    if (!m) return null;
+    const n = parseNote(m[1]);
+    return { tonic: n, minor: m[2] === 'm', name: m[1] + m[2] };
+  }
+
+  function keyName(k) { return k.tonic.letter + k.tonic.acc + (k.minor ? 'm' : ''); }
+
+  // Bir tonu n yarım ses kaydır, standart yazımı seç.
+  function transposeKey(key, n) {
+    const k = typeof key === 'string' ? parseKey(key) : key;
+    const pc = mod(k.tonic.pc + n, 12);
+    return parseKey((k.minor ? MINOR_KEYS : MAJOR_KEYS)[pc]);
+  }
+
+  function keyUsesFlats(k) {
+    const name = k.tonic.letter + k.tonic.acc;
+    if (k.tonic.acc === 'b') return true;
+    if (k.tonic.acc === '#') return false;
+    // Doğal tonlar: majörde F, minörde D/G/C/F bemollü.
+    return k.minor ? ['D', 'G', 'C', 'F'].includes(name) : name === 'F';
+  }
+
+  function simpleName(pc, flats) {
+    const sharp = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+    const flat = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+    return (flats ? flat : sharp)[pc];
+  }
+
+  // Perde sınıfını hedef tona göre adlandır (derece mantığıyla).
+  function spell(pc, key) {
+    const interval = mod(pc - key.tonic.pc, 12);
+    const flats = keyUsesFlats(key);
+    let step;
+    if (interval === 6) step = flats ? 4 : 3; // b5 ya da #4
+    else step = DEGREE[interval];
+    const li = mod(LETTERS.indexOf(key.tonic.letter) + step, 7);
+    const letter = LETTERS[li];
+    let diff = pc - NAT[letter];
+    diff = mod(diff + 6, 12) - 6; // -6..5
+    if (diff === 0) return letter;
+    if (diff === 1) return letter + '#';
+    if (diff === -1) return letter + 'b';
+    // Çift değiştirici yerine sade enharmonik.
+    return simpleName(pc, flats);
+  }
+
+  // Fb, Cb, E#, B# gibi tuhaf yazımları sadeleştir (Gb/Cb tonları hariç zaten listede yok).
+  function tidy(name, flats) {
+    const odd = { 'Fb': 'E', 'Cb': 'B', 'E#': 'F', 'B#': 'C' };
+    return odd[name] || name;
+  }
+
+  function transposeChord(chord, fromKey, toKey) {
+    const c = typeof chord === 'string' ? parseChord(chord) : chord;
+    if (!c) return chord;
+    const fk = typeof fromKey === 'string' ? parseKey(fromKey) : fromKey;
+    const tk = typeof toKey === 'string' ? parseKey(toKey) : toKey;
+    const n = mod(tk.tonic.pc - fk.tonic.pc, 12);
+    const flats = keyUsesFlats(tk);
+    const r = tidy(spell(mod(c.root.pc + n, 12), tk), flats);
+    const b = c.bass ? '/' + tidy(spell(mod(c.bass.pc + n, 12), tk), flats) : '';
+    return r + c.quality + b;
+  }
+
+  // ChordPro metnini transpoze et: [Akor] etiketleri ve sadece-akor satırları.
+  function transposeText(text, fromKey, toKey) {
+    if (!text) return text;
+    const tx = (s) => transposeChord(s, fromKey, toKey);
+    return text.split('\n').map((line) => {
+      if (/^\s*\{/.test(line)) {
+        return line.replace(/^(\s*\{\s*key\s*:\s*)([^}]+)(\})/i, (m, a, k, z) => {
+          const nk = transposeKey(fromKey, mod(parseKey(toKey).tonic.pc - parseKey(fromKey).tonic.pc, 12));
+          return a + keyName(nk) + z;
+        });
+      }
+      if (isChordLine(line)) return line.replace(/[^\s|]+/g, (t) => (isChord(t) ? tx(t) : t));
+      return line.replace(/\[([^\]]+)\]/g, (m, c) => '[' + tx(c) + ']');
+    }).join('\n');
+  }
+
+  // Sadece akor, | ve tekrar işaretlerinden oluşan satır mı?
+  function isChordLine(line) {
+    const toks = line.trim().split(/\s+/).filter((t) => t && !/^\|+:?$|^:?\|+$|^x\d+$|^\(x\d+\)$|^-$|^\/$|^%$/.test(t));
+    if (!toks.length) return /\|/.test(line);
+    return toks.every(isChord);
+  }
+
+  // Kapo önerisi: hedef tonu kolay gitar şekilleriyle çalmak için.
+  const EASY = { major: ['G', 'C', 'D', 'A', 'E'], minor: ['Em', 'Am', 'Dm'] };
+  function capoOptions(key, max = 7) {
+    const k = typeof key === 'string' ? parseKey(key) : key;
+    const out = [];
+    for (let capo = 0; capo <= max; capo++) {
+      const shape = transposeKey(k, -capo);
+      const nm = keyName(shape);
+      const list = k.minor ? EASY.minor : EASY.major;
+      if (list.includes(nm)) out.push({ capo, shape: nm, rank: list.indexOf(nm) });
+    }
+    return out.sort((a, b) => a.capo - b.capo);
+  }
+
+  function semitones(fromKey, toKey) {
+    const d = mod(parseKey(toKey).tonic.pc - parseKey(fromKey).tonic.pc, 12);
+    return d > 6 ? d - 12 : d;
+  }
+
+  const api = { parseChord, isChord, parseKey, keyName, transposeKey, transposeChord, transposeText, isChordLine, capoOptions, semitones, MAJOR_KEYS, MINOR_KEYS };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.Ton = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>// Şarkı yapısı: nakarat şarkı başına elle belirlenir (spec), eşleşmeler BİREBİR (bulanık eşleşme yok).
+const baseNorm = (l) => l.replace(/\[[^\]]*\]/g, '').replace(/\{[^}]*\}/g, '').replace(/\(x\d+\)\s*$/i, '').toLocaleLowerCase('tr').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const CYR = { 'а': 'a', 'е': 'e', 'о': 'o', 'р': 'p', 'с': 'c', 'х': 'x', 'у': 'y', 'і': 'i', 'А': 'A', 'Е': 'E', 'О': 'O', 'Р': 'P', 'С': 'C', 'Х': 'X' };
+const norm = (l) => {
+  const t = l.replace(/[аеорсхуіАЕОРСХ]/g, (c) => CYR[c]).replace(/\[[^\]]*\]/g, '').trim();
+  const back = /^\(/.test(t) ? '§ ' : ''; // parantezli arka vokal satırı ana satırla birleşmesin
+  return back + baseNorm(t.replace(/['’`]/g, '')).replace(/\bbi\b/g, 'bir');
+};
+const csig = (l) => (l.match(/\[[^\]]*\]/g) || []).join('');
+// Birim anahtarı söz + akor sırası: aynı söz farklı akorla çalınıyorsa ayrı tutulur (akor kaybolmasın).
+const nk = (l) => { const c = csig(l); return norm(l) + (c ? ' ¦' + c : ''); };
+function units(lines) { // art arda aynı satırlar (söz ve akorlar birebir; akorsuz tekrar da sayılır) → tek birim, sayaçlı
+  const u = [];
+  for (const l of lines) { const p = u[u.length - 1]; if (p && (p.n === nk(l) || (!csig(l) && p.tn === norm(l)))) p.k++; else u.push({ t: l, n: nk(l), tn: norm(l), k: 1 }); }
+  return u;
+}
+const key = (u) => u.n + '#' + u.k;
+const show = (u) => u.k > 1 ? `${u.t.replace(/\s+$/, '')} (x${u.k})` : u.t;
+function emitBlock(us) { // blok içinde art arda tekrar eden 2-4 satırlık grupları katla
+  const out = []; let i = 0;
+  while (i < us.length) {
+    let done = false;
+    for (let g = 4; g >= 2 && !done; g--) {
+      if (i + 2 * g > us.length) continue;
+      let r = 1;
+      while (i + (r + 1) * g <= us.length && us.slice(i + r * g, i + (r + 1) * g).every((x, k) => key(x) === key(us[i + k]))) r++;
+      if (r > 1) { us.slice(i, i + g).forEach((x) => out.push(show(x))); out.push(`{c: ↑ bu ${g} satır x${r}}`); i += r * g; done = true; }
+    }
+    if (!done) { out.push(show(us[i])); i++; }
+  }
+  return out;
+}
+function build(lyrics, spec) {
+  const lines = expand(String(lyrics || '').replace(/\r/g, '')).filter((l) => norm(l) && !/^\s*\{/.test(l));
+  const U = units(lines); const n = U.length; const K = U.map(key);
+  const lab = new Array(n).fill(null); // {name, occ, start, len, kind}
+  const blocks = [];
+  const matchAt = (s, p, len) => { for (let k = 0; k < len; k++) if (p + k >= n || lab[p + k] || K[s + k] !== K[p + k]) return false; return true; };
+  // 1) nakarat(lar)
+  const specs = !spec ? [] : Array.isArray(spec[0]) ? spec : [spec];
+  for (const sp of specs) {
+    const name = sp[2] || 'Nakarat';
+    const unitLen = (s) => { let len = 0, raw = 0; while (raw < sp[1] && s + len < n) { raw += U[s + len].k; len++; } return raw >= sp[1] ? len : -1; };
+    const cnt = (s, len) => { let c = 0; for (let p = 0; p + len <= n; ) { let ok = true; for (let k = 0; k < len && ok; k++) ok = K[s + k] === K[p + k]; if (ok) { c++; p += len; } else p++; } return c; };
+    let s = -1, len = 0, bc = -1;
+    const pre = norm(sp[0]); U.forEach((u, i) => { if (lab[i] || !u.n.startsWith(pre)) return; const l = unitLen(i); if (l < 0) return; const c = cnt(i, l); if (c > bc) { bc = c; s = i; len = l; } });
+    if (s < 0) throw new Error('nakarat bulunamadı: ' + sp[0]);
+    const b = { name, start: s, len, occ: [] }; blocks.push(b);
+    // birebir geçişler; sadece son satırın tekrar sayısı farklıysa da aynı nakarat sayılır
+    const matchC = (p) => { for (let k = 0; k < len; k++) { if (p + k >= n || lab[p + k]) return false; if (k < len - 1 ? K[s + k] !== K[p + k] : U[s + k].n !== U[p + k].n) return false; } return true; };
+    for (let p = 0; p + len <= n; ) {
+      if (matchC(p)) { b.occ.push(p); const lk = U[p + len - 1].k; const note = lk !== U[s + len - 1].k ? lk : 0; for (let k = 0; k < len; k++) lab[p + k] = { b, first: p === b.occ[0], st: k === 0, lastK: note }; p += len; } else p++;
+    }
+    // Nakaratın diğer geçişleri: satır satır hizala (LCS). Kısa geçiş → "ilk N satır" atfı; sözü değişen geçiş → tam kutu.
+    const CL = U.slice(s, s + len); const set = new Set(CL.map((u) => u.tn)); /* hizalama sözle; akor farkı ayrı kutu */ const vmap = new Map(); let vno = 0;
+    for (let p = 0; p < n; p++) {
+      if (lab[p] || !set.has(U[p].tn)) continue;
+      const W = []; for (let q = p; q < n && !lab[q] && W.length < len + 2; q++) W.push(q);
+      const A = CL.length, B = W.length; const dp = Array.from({ length: A + 1 }, () => new Array(B + 1).fill(0));
+      for (let i = A - 1; i >= 0; i--) for (let j = B - 1; j >= 0; j--) dp[i][j] = CL[i].tn === U[W[j]].tn ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+      const pairs = []; for (let i = 0, j = 0; i < A && j < B; ) { if (CL[i].tn === U[W[j]].tn) { pairs.push([i, j]); i++; j++; } else if (dp[i + 1][j] >= dp[i][j + 1]) i++; else j++; }
+      const need = len <= 2 ? len : Math.max(2, Math.ceil(len * 0.6));
+      const headOk = pairs.length >= 2 && pairs[0][0] === 0 && pairs[1][0] === 1 && pairs[0][1] === 0 && pairs[1][1] === 1; // nakaratın ilk iki satırıyla başlıyor
+      if ((pairs.length < need && !headOk) || pairs[0][1] !== 0) continue;
+      let e = p + pairs[pairs.length - 1][1] + 1; const ciLast = pairs[pairs.length - 1][0];
+      // sondaki sözü değişmiş satırlar da bu geçişe ait
+      for (let x = 0; x < len - 1 - ciLast && e < n && !lab[e] && !set.has(U[e].tn); x++) e++;
+      let st = p; const ciFirst = pairs[0][0];
+      for (let x = 0; x < ciFirst && st > 0 && !lab[st - 1] && !set.has(U[st - 1].tn); x++) st--;
+      const m = e - st; const keyW = K.slice(st, e).join('|');
+      const isPrefix = st === p && m < len && K.slice(st, e).every((x, k) => x === K[s + k]);
+      const isSuffix = !isPrefix && m < len && K.slice(st, e).every((x, k) => x === K[s + len - m + k]);
+      let blk, first;
+      if (isSuffix) { const raw = U.slice(st, e).reduce((t, u) => t + u.k, 0); blk = { name, suffixRaw: raw, start: st, len: m, occ: [st] }; first = false; }
+      else if (isPrefix) { const raw = U.slice(st, e).reduce((t, u) => t + u.k, 0); blk = { name, prefixRaw: raw, start: st, len: m, occ: [st] }; first = false; }
+      else if (vmap.has(keyW)) { blk = vmap.get(keyW); blk.occ.push(st); first = false; }
+      else { vno++; const sameText = m === len && U.slice(st, e).every((u, k) => u.tn === CL[k].tn); const what = sameText ? 'akorlar farklı' : 'sözler farklı'; blk = { name: vno === 1 ? `${name} (${what})` : `${name} (${what} ${vno})`, variant: true, start: st, len: m, occ: [st] }; vmap.set(keyW, blk); first = true; }
+      blocks.push(blk);
+      for (let k = 0; k < m; k++) lab[st + k] = { b: blk, first, st: k === 0 };
+      p = e - 1;
+    }
+    // ilk görünen geçiş "Nakarat" adını alsın (tam yazılan ilk nakarat), diğerleri "sözler farklı"
+    const fam = blocks.filter((x) => x === b || (x.variant && x.name.startsWith(name + ' (')));
+    const firstV = fam.filter((x) => x.variant).sort((x, y) => x.occ[0] - y.occ[0])[0];
+    if (firstV && b.occ.length && firstV.occ[0] < b.occ[0]) { const t = firstV.name; firstV.name = b.name; b.name = t; }
+  }
+  // 2) diğer birebir tekrar eden bloklar (≥2 birim): A, B, C...
+  let letter = 0;
+  for (;;) {
+    let best = null;
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      if (lab[i] || lab[j] || K[i] !== K[j]) continue;
+      if (i > 0 && !lab[i - 1] && !lab[j - 1] && K[i - 1] === K[j - 1]) continue; // sola doğru da uzayabiliyorsa bu başlangıç değil
+      let k = 0; while (j + k < n && i + k < j && !lab[i + k] && !lab[j + k] && K[i + k] === K[j + k]) k++;
+      if (k < 2) continue;
+      // blok kendi içinde tekrar ediyorsa (ör. 4 satır x2) kısa döneme indir
+      for (let per = 2; per < k; per++) { if (k % per) continue; let ok = true; for (let x = per; x < k && ok; x++) ok = K[i + x] === K[i + x % per]; if (ok) { k = per; break; } }
+      const occ = []; for (let p = i; p + k <= n; ) { if (matchAt(i, p, k)) { occ.push(p); p += k; } else p++; }
+      const sc = k * 1000 + occ.length;
+      if (occ.length > 1 && (!best || sc > best.sc)) best = { start: i, len: k, occ, sc };
+    }
+    if (!best) break;
+    const b = { name: String.fromCharCode(65 + letter++) + ' bölümü', start: best.start, len: best.len, occ: best.occ }; blocks.push(b);
+    best.occ.forEach((p) => { for (let k = 0; k < b.len; k++) lab[p + k] = { b, first: p === best.occ[0], st: k === 0 }; });
+  }
+  // harfleri ilk görünüş sırasına göre ver
+  const others = blocks.filter((b) => / bölümü$/.test(b.name)).sort((a, b) => a.occ[0] - b.occ[0]);
+  others.forEach((b, i) => { b.name = String.fromCharCode(65 + i) + ' bölümü'; });
+  // 3) yaz
+  const out = []; let i = 0;
+  const gap = () => { if (out.length && out[out.length - 1] !== '') out.push(''); };
+  while (i < n) {
+    const t = lab[i];
+    if (t && t.st) {
+      const b = t.b;
+      // hemen ardından aynı blok tekrar ediyor mu?
+      let r = 1; if (!t.lastK && !b.prefixRaw && !b.suffixRaw) while (b.occ.includes(i + r * b.len) && !lab[i + r * b.len].lastK) r++;
+      const nm = r > 1 ? `${b.name} (x${r})` : b.name;
+      gap();
+      if (t.first) {
+        if (/^Nakarat/.test(b.name)) { out.push(`{soc: ${nm}}`); out.push(...emitBlock(U.slice(i, i + b.len))); out.push('{eoc}'); }
+        else { out.push(`[${nm}]`); out.push(...emitBlock(U.slice(i, i + b.len))); }
+      } else out.push(b.suffixRaw ? `{c: ${b.name} (son ${b.suffixRaw} satır)}` : b.prefixRaw ? `{c: ${b.name} (ilk ${b.prefixRaw} satır)}` : t.lastK ? `{c: ${b.name} (son satır x${t.lastK})}` : `{c: ${nm}}`);
+      out.push(''); i += r * b.len; continue;
+    }
+    let j = i + 1; while (j < n && !(lab[j] && lab[j].st)) j++;
+    gap(); out.push(...emitBlock(U.slice(i, j))); out.push(''); i = j;
+  }
+  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+// açma (kontrol için): çıktıyı tekrar tam söze çevir
+function expand(txt) {
+  const L = txt.split('\n'); const defs = {}; const res = []; let cur = null, curName = null;
+  const pushU = (arr, l) => { const m = /^(.*?)\s*((?:\[[^\]]*\])*)\s*\(x(\d+)\)\s*$/i.exec(l); if (m && m[1].trim()) for (let k = 0; k < +m[3]; k++) arr.push(k ? m[1].replace(/\[[^\]]*\]/g, '') : m[1] + (m[2] ? ' ' + m[2] : '')); else arr.push(l); };
+  let block = null;
+  for (let idx = 0; idx < L.length; idx++) {
+    const l = L[idx]; let m;
+    const startBlock = (name, times) => { block = { name, times, lines: [] }; };
+    const endBlock = () => { if (!block) return; defs[block.name] = block.lines.slice(); for (let r = 0; r < block.times; r++) res.push(...block.lines); block = null; };
+    if ((m = /^\{soc: (.*?)(?: \(x(\d+)\))?\}$/.exec(l))) { endBlock(); startBlock(m[1], +m[2] || 1); continue; }
+    if (l === '{eoc}') { endBlock(); continue; }
+    if ((m = /^\[(.+ bölümü)(?: \(x(\d+)\))?\]$/.exec(l))) { endBlock(); startBlock(m[1], +m[2] || 1); continue; }
+    if (l === '') { if (block && !/^Nakarat/.test(block.name)) endBlock(); continue; }
+    if ((m = /^\{c: ↑ bu (\d+) satır x(\d+)\}$/.exec(l))) { const arr = block ? block.lines : res; const g = arr.slice(-(+m[1])); for (let r = 1; r < +m[2]; r++) arr.push(...g); continue; }
+    if ((m = /^\{c: (.*?) \(son (\d+) satır\)\}$/.exec(l))) { endBlock(); if (defs[m[1]]) res.push(...defs[m[1]].slice(-(+m[2]))); continue; }
+    if ((m = /^\{c: (.*?) \(ilk (\d+) satır\)\}$/.exec(l))) { endBlock(); if (defs[m[1]]) res.push(...defs[m[1]].slice(0, +m[2])); continue; }
+    if ((m = /^\{c: (.*?) \(son satır x(\d+)\)\}$/.exec(l))) { endBlock(); if (!defs[m[1]]) continue; const d = defs[m[1]].slice(); const last = d[d.length - 1]; let j = d.length - 1; while (j > 0 && d[j - 1] === last) j--; res.push(...d.slice(0, j)); for (let r = 0; r < +m[2]; r++) res.push(last); continue; }
+    if ((m = /^\{c: (.*?)(?: \(x(\d+)\))?\}$/.exec(l))) { endBlock(); if (defs[m[1]]) for (let r = 0; r < (+m[2] || 1); r++) res.push(...defs[m[1]]); continue; }
+    pushU(block ? block.lines : res, l);
+  }
+  if (block) { defs[block.name] = block.lines; for (let r = 0; r < block.times; r++) res.push(...block.lines); }
+  return res;
+}
+const SozYapi = { build, expand, norm };
+if (typeof module !== 'undefined' && module.exports) module.exports = SozYapi; else window.SozYapi = SozYapi;
+if (typeof require !== 'undefined' && typeof module !== 'undefined' && require.main === module) {
+  const db = require('../snap/db_now.json'); const spec = require('./spec.json'); const fs = require('fs'); const out = {}; let bad = 0;
+  for (const k of Object.keys(db).sort()) {
+    const ly = db[k].data.lyrics || ''; const o = build(ly, spec[k]); out[k] = o;
+    const orig = require('./old_struct.js').unroll(ly).filter((l) => norm(l) && !/^\s*\{/.test(l)).map(norm);
+    const back = expand(o).map(norm).filter(Boolean);
+    const ok = orig.length === back.length && orig.every((x, i) => x === back[i]);
+    if (!ok) bad++;
+    const ol = o.split('\n');
+    console.log(k, db[k].data.title.slice(0, 16).padEnd(16), ok ? 'BİREBİR' : 'FARK', 'in', orig.length, 'out', ol.filter((l) => l && !/^[{[]/.test(l) || /^\[[^\]]*\]\S/.test(l)).length, '|', ol.filter((l) => /^\{(soc|c):|^\[.* bölümü/.test(l)).map((l) => l.replace(/^\{soc: |^\{c: |\}$/g, '')).join(' ; '));
+  }
+  fs.writeFileSync('out.json', JSON.stringify(out, null, 1)); console.log('fark', bad);
+}
+</script>
+<script>
+{
+const $ = (i) => document.getElementById(i);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const LS = 'sahneAkor.pwa.v1', LSC = 'sahneAkor.pwa.cfg';
+let songs = [];            // {id,title,artist,origKey,key,verified,chart,lyrics,order}
+let tomb = {}; // silinen şarkılar: id -> zaman
+let db = null, cur = null, showChart = false, sorting = false, editing = null, palSel = null;
+
+const KEYS = Ton.MAJOR_KEYS.concat(Ton.MINOR_KEYS);
+$('eKey').innerHTML = KEYS.map((k) => `<option>${k}</option>`).join('');
+
+function saveLocal() { try { localStorage.setItem(LS, JSON.stringify({ songs, tomb })); } catch (e) { status('Bu cihazda kaydedilemedi: depolama dolu olabilir.'); } }
+function loadLocal() { try { const o = JSON.parse(localStorage.getItem(LS) || '{}'); tomb = o.tomb || {}; return o.songs || []; } catch (e) { return []; } }
+const sorted = () => songs.slice().sort((a, b) => (a.order ?? 1e9) - (b.order ?? 1e9) || a.title.localeCompare(b.title, 'tr'));
+const keyOf = (s) => (Ton.parseKey(s.key) ? s.key : s.origKey);
+const status = (t) => { $('status').textContent = t; $('status').classList.toggle('hide', !t); };
+
+async function put(s, fields) {
+  Object.assign(s, fields, { u: Date.now() });
+  saveLocal(); syncSoon();
+}
+function clean(s) { const o = {}; for (const k of ['title', 'artist', 'origKey', 'key', 'verified', 'chart', 'lyrics', 'order']) o[k] = s[k] ?? null; return o; }
+
+// ---------- Liste ----------
+function renderList() {
+  const q = $('q').value.trim().toLocaleLowerCase('tr');
+  const all = sorted();
+  const rows = all.filter((s) => !q || (s.title + ' ' + s.artist).toLocaleLowerCase('tr').includes(q));
+  $('list').innerHTML = rows.map((s) => {
+    const i = all.indexOf(s);
+    return `<li data-id="${esc(s.id)}"><span class="no">${i + 1}</span><span class="dot${s.verified ? ' ok' : ''}" title="${s.verified ? 'Ton doğrulandı' : 'Ton doğrulanmadı'}"></span>
+    <span class="t" role="button" tabindex="0"><b>${esc(s.title)}</b><span>${esc(s.artist)}${s.chart || s.lyrics ? '' : ' · akor yok'}</span></span>
+    <span class="badge">${esc(keyOf(s) || '–')}</span>
+    <span class="mv"><button data-mv="top" aria-label="En başa">⤒</button><button data-mv="-1" aria-label="Yukarı">↑</button><button data-mv="1" aria-label="Aşağı">↓</button></span></li>`;
+  }).join('');
+  if (!songs.length && !$('status').textContent) status('Henüz şarkı yok. "+ Şarkı" ile ekleyebilirsin.');
+}
+$('q').addEventListener('input', renderList);
+$('list').addEventListener('click', async (e) => {
+  const li = e.target.closest('li'); if (!li) return;
+  const s = songs.find((x) => x.id === li.dataset.id);
+  const mv = e.target.closest('button')?.dataset.mv;
+  if (mv) return move(s, mv);
+  if (!sorting && e.target.closest('.t')) openStage(s.id);
+});
+$('list').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.classList.contains('t')) openStage(e.target.closest('li').dataset.id); });
+$('sortBtn').addEventListener('click', () => { sorting = !sorting; document.body.classList.toggle('sorting', sorting); $('sortBtn').setAttribute('aria-pressed', sorting); $('sortBtn').textContent = sorting ? 'Bitti' : 'Sırala'; });
+
+async function move(s, mv) {
+  const all = sorted(); const i = all.indexOf(s);
+  let j = mv === 'top' ? 0 : i + Number(mv);
+  if (j < 0 || j >= all.length || j === i) return;
+  all.splice(i, 1); all.splice(j, 0, s);
+  const changed = all.filter((x, k) => x.order !== k);
+  changed.forEach((x) => { x.order = all.indexOf(x); });
+  renderList(); saveLocal();
+  for (const x of changed) await put(x, {});
+}
+
+// ---------- Sahne ----------
+function openStage(id) {
+  cur = id; showChart = false;
+  $('stage').classList.remove('hide'); document.body.style.overflow = 'hidden';
+  renderStage();
+}
+function closeStage() { cur = null; $('stage').classList.add('hide'); document.body.style.overflow = ''; renderList(); }
+$('back').addEventListener('click', closeStage);
+
+function renderStage() {
+  const s = songs.find((x) => x.id === cur); if (!s) return closeStage();
+  const k = keyOf(s);
+  $('sTitle').textContent = s.title; $('sArtist').textContent = s.artist;
+  $('sUnv').textContent = s.verified ? '' : 'ton doğrulanmadı';
+  $('kOut').textContent = k || '–';
+  const d = s.origKey && k ? Ton.semitones(s.origKey, k) : 0;
+  const co = k ? Ton.capoOptions(k) : []; const cp = co.some((o) => o.capo === 0) ? [] : co.slice(0, 1);
+  $('capo').textContent = (d ? `orijinal ${s.origKey} (${d > 0 ? '+' : ''}${d})` : 'orijinal ton') + (cp.length ? ` · kapo ${cp[0].capo}: ${cp[0].shape} şekli` : '');
+  $('kReset').classList.toggle('hide', !d);
+  const hasLyr = !!(s.lyrics && s.lyrics.trim());
+  $('viewToggle').classList.toggle('hide', !(hasLyr && s.chart));
+  $('viewToggle').textContent = showChart ? 'Sözler' : 'Şema';
+  const src = hasLyr && !showChart ? s.lyrics : s.chart;
+  const txt = s.origKey && k ? Ton.transposeText(src || '', s.origKey, k) : (src || '');
+  $('sheet').innerHTML = '<div id="sheetIn">' + (txt.trim() ? renderPro(txt) : '<p class="note">Bu şarkıya henüz akor eklenmedi.</p>') + '</div>';
+  $('pasteBox').classList.toggle('hide', hasLyr || showChart);
+  $('gLink').href = 'https://www.google.com/search?q=' + encodeURIComponent(s.title + ' ' + s.artist + ' şarkı sözleri');
+  $('pasteIn').value = '';
+  fit();
+}
+
+// ChordPro -> HTML
+function renderPro(txt) {
+  let inCh = false; const out = [];
+  for (const raw of txt.split('\n')) {
+    const line = raw.replace(/\s+$/, '');
+    const dir = /^\s*\{\s*([a-z_]+)\s*(?::\s*(.*?))?\s*\}\s*$/i.exec(line);
+    if (dir) {
+      const n = dir[1].toLowerCase(), v = dir[2] || '';
+      if (n === 'soc' || n === 'start_of_chorus') { inCh = true; out.push(`<div class="ln lab">${esc(v || 'Nakarat')}</div>`); }
+      else if (n === 'eoc' || n === 'end_of_chorus') inCh = false;
+      else if (n === 'c' || n === 'comment' || n === 'ci') out.push(`<div class="ln cmt">${esc(v)}</div>`);
+      continue;
+    }
+    if (!line.trim()) { out.push('<div class="gap"></div>'); continue; }
+    const lab = /^\s*\[([^\]]+)\]\s*$/.exec(line);
+    if (lab && !Ton.isChord(lab[1])) { out.push(`<div class="ln lab">${esc(lab[1])}</div>`); continue; }
+    const cls = inCh ? ' chorus' : '';
+    if (Ton.isChordLine(line)) { out.push(`<div class="ln chords${cls}">${esc(line.trim())}</div>`); continue; }
+    if (!/\[[^\]]+\]/.test(line)) { out.push(`<div class="ln${cls}">${esc(line)}</div>`); continue; }
+    const parts = line.split(/\[([^\]]+)\]/); // metin, akor, metin, akor…
+    // Her kelime ayrı parça: uzun satırlar kelime arasından alt satıra geçebilsin (akor ilk kelimenin üstünde kalır)
+    const seg = (c, t) => {
+      const ws = t.match(/\S+\s*|\s+/g) || [''];
+      return ws.map((w, k) => `<span class="seg"><span class="c">${k ? '' : esc(c)}</span><span class="w">${esc(w)}</span></span>`).join('');
+    };
+    let h = parts[0] ? seg('', parts[0]) : '';
+    for (let i = 1; i < parts.length; i += 2) h += seg(parts[i], parts[i + 1] || '');
+    out.push(`<div class="ln has${cls}">${h}</div>`);
+  }
+  return out.join('');
+}
+
+// Tek sayfaya sığdır: en büyük yazı + en az sütun.
+function fit() {
+  // Sahnede okunabilirlik: yazı 18 px'in altına inmez. Sığmazsa 18 px'te kalır ve sayfa aşağı kayar.
+  const box = $('sheet'), el = $('sheetIn'); if (!el || $('stage').classList.contains('hide')) return;
+  const W = box.clientWidth, H = box.clientHeight - 20, maxCols = W > 1100 ? 3 : W > 640 ? 2 : 1, MIN = 18;
+  box.classList.remove('scroll'); box.scrollTop = 0; const old = box.querySelector('.more'); if (old) old.remove();
+  let best = null;
+  for (let fs = 32; fs >= MIN && !best; fs -= 1) {
+    for (let c = 1; c <= maxCols; c++) {
+      el.style.fontSize = fs + 'px'; el.style.columnCount = c;
+      if (el.scrollHeight <= H + 1 && el.scrollWidth <= el.clientWidth + 1) { best = [fs, c]; break; }
+    }
+  }
+  if (!best) {
+    el.style.fontSize = MIN + 'px'; el.style.columnCount = maxCols; box.classList.add('scroll');
+    const m = document.createElement('div'); m.className = 'more'; m.textContent = '↓ devamı var, kaydır'; box.appendChild(m);
+    box.addEventListener('scroll', () => { if (box.scrollTop + box.clientHeight >= box.scrollHeight - 30) m.remove(); }, { passive: true });
+  }
+}
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(fit, 120); });
+
+function step(n) {
+  const s = songs.find((x) => x.id === cur); if (!s || !s.origKey) return;
+  const nk = Ton.keyName(Ton.transposeKey(keyOf(s), n));
+  put(s, { key: nk }); renderStage();
+}
+$('kUp').addEventListener('click', () => step(1));
+$('kDown').addEventListener('click', () => step(-1));
+$('kReset').addEventListener('click', () => { const s = songs.find((x) => x.id === cur); put(s, { key: s.origKey }); renderStage(); });
+$('viewToggle').addEventListener('click', () => { showChart = !showChart; renderStage(); });
+function nav(n) { const all = sorted(); const i = all.findIndex((x) => x.id === cur); const t = all[i + n]; if (t) { cur = t.id; showChart = false; renderStage(); } }
+$('prev').addEventListener('click', () => nav(-1));
+$('next').addEventListener('click', () => nav(1));
+addEventListener('keydown', (e) => {
+  if ($('stage').classList.contains('hide') || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if (['ArrowRight', 'PageDown', ' ', 'ArrowDown'].includes(e.key)) { e.preventDefault(); nav(1); }
+  if (['ArrowLeft', 'PageUp', 'ArrowUp'].includes(e.key)) { e.preventDefault(); nav(-1); }
+  if (e.key === 'Escape') closeStage();
+});
+let tx0 = null;
+$('sheet').addEventListener('touchstart', (e) => { tx0 = e.touches[0].clientX; }, { passive: true });
+$('sheet').addEventListener('touchend', (e) => { if (tx0 == null) return; const dx = e.changedTouches[0].clientX - tx0; if (Math.abs(dx) > 70) nav(dx < 0 ? 1 : -1); tx0 = null; });
+
+// ---------- Editör ----------
+function openEdit(s) {
+  editing = s || null;
+  $('eHead').textContent = s ? 'Şarkıyı düzenle' : 'Yeni şarkı';
+  $('eTitle').value = s?.title || ''; $('eArtist').value = s?.artist || '';
+  $('eKey').value = s?.origKey || 'Am'; $('eVer').checked = !!s?.verified;
+  $('eChart').value = s?.chart || ''; $('eLyr').value = s?.lyrics || '';
+  $('eDel').classList.toggle('hide', !s);
+  $('placeWrap').classList.add('hide');
+  $('editWrap').classList.remove('hide'); $('stage').classList.add('hide');
+  $('hdr').classList.add('hide'); $('list').classList.add('hide');
+  scrollTo(0, 0);
+}
+function closeEdit() {
+  $('editWrap').classList.add('hide'); $('hdr').classList.remove('hide'); $('list').classList.remove('hide');
+  if (cur && songs.some((x) => x.id === cur)) { $('stage').classList.remove('hide'); renderStage(); } else closeStage();
+}
+$('addBtn').addEventListener('click', () => { cur = null; openEdit(null); });
+$('editBtn').addEventListener('click', () => openEdit(songs.find((x) => x.id === cur)));
+$('eCancel').addEventListener('click', closeEdit);
+$('eSave').addEventListener('click', async () => {
+  const title = $('eTitle').value.trim(); if (!title) { $('eTitle').focus(); return; }
+  const f = { title, artist: $('eArtist').value.trim(), origKey: $('eKey').value, verified: $('eVer').checked, chart: $('eChart').value, lyrics: $('eLyr').value };
+  if (editing) {
+    if (editing.origKey !== f.origKey && editing.key) f.key = Ton.keyName(Ton.transposeKey(f.origKey, Ton.semitones(editing.origKey, editing.key)));
+    await put(editing, f);
+  } else {
+    const s = { id: 's' + Date.now().toString(36), key: f.origKey, order: songs.length, ...f };
+    songs.push(s); cur = s.id; await put(s, {});
+  }
+  closeEdit();
+});
+$('eDel').addEventListener('click', () => ask(`"${editing.title}" silinsin mi? Bu geri alınamaz.`, async () => {
+  songs = songs.filter((x) => x !== editing); tomb[editing.id] = Date.now(); saveLocal(); syncSoon();
+  cur = null; closeEdit();
+}));
+
+// Sadeleştirme: sözler birebir korunur. Art arda aynı satırlar (xN) olur, birebir tekrar eden bölümler
+// bir kez yazılır ve sonra adıyla anılır. Nakaratı Claude şarkı şarkı belirler; burada otomatik "Nakarat" denmez.
+function simplify(txt) { return SozYapi.build(txt, null); }
+$('eAuto').addEventListener('click', () => { $('eLyr').value = autoPlace($('eLyr').value, $('eChart').value); if (!$('placeWrap').classList.contains('hide')) renderPlace(); });
+$('eSimplify').addEventListener('click', () => { $('eLyr').value = simplify($('eLyr').value); if (!$('placeWrap').classList.contains('hide')) renderPlace(); });
+
+// Akorları söz satırlarına sırayla dağıt (yaklaşık; sonra elle düzeltilebilir).
+function autoPlace(lyr, chart) {
+  const cl = (chart || '').split('\n').filter((l) => l.trim() && !/^\s*[\[{]/.test(l) && Ton.isChordLine(l))
+    .map((l) => l.split(/\s+/).filter(Ton.isChord)).filter((a) => a.length);
+  if (!cl.length) return lyr;
+  let i = 0;
+  return lyr.split('\n').map((l) => {
+    if (!l.trim() || /^\s*\{/.test(l) || /\[[^\]]+\]/.test(l)) return l;
+    const cs = cl[i++ % cl.length]; const ws = l.trim().split(/\s+/); const n = ws.length;
+    const at = new Map();
+    cs.forEach((c, j) => { const p = Math.min(n - 1, Math.floor(j * n / cs.length)); at.set(p, (at.get(p) || '') + (at.has(p) ? ' ' : '') + c); });
+    return ws.map((w, p) => (at.has(p) ? at.get(p).split(' ').map((c) => `[${c}]`).join('') : '') + w).join(' ');
+  }).join('\n');
+}
+$('pasteIn').addEventListener('paste', () => setTimeout(async () => {
+  const v = $('pasteIn').value.trim(); if (!v) return;
+  const s = songs.find((x) => x.id === cur); if (!s) return;
+  await put(s, { lyrics: autoPlace(simplify(v), s.chart) });
+  renderStage();
+}, 0));
+
+// Akor yerleştirme
+function chartChords() {
+  const set = [];
+  ($('eChart').value + '\n' + $('eLyr').value).split(/[\s|\[\]]+/).forEach((t) => { if (Ton.isChord(t) && !set.includes(t)) set.push(t); });
+  return set;
+}
+function renderPal() {
+  const cs = chartChords();
+  $('pal').innerHTML = cs.map((c) => `<button data-c="${esc(c)}" aria-pressed="${c === palSel}">${esc(c)}</button>`).join('') + `<button data-c="+" title="Listede olmayan akor">+ Akor</button>`;
+}
+$('pal').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.c === '+') { ask('', null, true); return; }
+  palSel = palSel === b.dataset.c ? null : b.dataset.c; renderPal();
+});
+function renderPlace() {
+  renderPal();
+  const lines = $('eLyr').value.split('\n');
+  $('place').innerHTML = lines.map((l, li) => {
+    if (/^\s*\{/.test(l) || !l.trim()) return `<div class="pl" style="color:var(--mute);font-size:14px">${esc(l) || '&nbsp;'}</div>`;
+    // kelimelere böl, her kelimenin önündeki akoru topla
+    const toks = []; let ch = null;
+    l.split(/(\[[^\]]+\]|\s+)/).forEach((t) => {
+      if (!t) return;
+      const m = /^\[([^\]]+)\]$/.exec(t);
+      if (m) ch = m[1]; else if (/^\s+$/.test(t)) { if (ch) { toks.push({ c: ch, w: '' }); ch = null; } }
+      else { toks.push({ c: ch, w: t }); ch = null; }
+    });
+    if (ch) toks.push({ c: ch, w: '' });
+    return `<div class="pl" data-l="${li}">` + toks.map((t, wi) => `<span class="wd" data-w="${wi}"><i>${esc(t.c || '')}</i><span>${esc(t.w || '·')}</span></span>`).join('') + '</div>';
+  }).join('');
+}
+$('place').addEventListener('click', (e) => {
+  const wd = e.target.closest('.wd'); if (!wd) return;
+  const li = +wd.parentElement.dataset.l, wi = +wd.dataset.w;
+  const lines = $('eLyr').value.split('\n');
+  const toks = []; let ch = null;
+  lines[li].split(/(\[[^\]]+\]|\s+)/).forEach((t) => {
+    if (!t) return; const m = /^\[([^\]]+)\]$/.exec(t);
+    if (m) ch = m[1]; else if (/^\s+$/.test(t)) { if (ch) { toks.push({ c: ch, w: '' }); ch = null; } } else { toks.push({ c: ch, w: t }); ch = null; }
+  });
+  if (ch) toks.push({ c: ch, w: '' });
+  const t = toks[wi];
+  if (e.target.tagName === 'I' && t.c) t.c = null; else if (palSel) t.c = palSel; else return;
+  lines[li] = toks.filter((x) => x.c || x.w).map((x) => (x.c ? `[${x.c}]` : '') + x.w).join(' ');
+  $('eLyr').value = lines.join('\n'); renderPlace();
+});
+$('ePlaceBtn').addEventListener('click', () => { const w = $('placeWrap'); w.classList.toggle('hide'); if (!w.classList.contains('hide')) renderPlace(); });
+$('eLyr').addEventListener('change', () => { if (!$('placeWrap').classList.contains('hide')) renderPlace(); });
+
+// Basit iletişim kutusu (alert/confirm yok)
+function ask(msg, yes, input) {
+  const d = $('dlg');
+  $('dlgMsg').innerHTML = input ? 'Akor adı (ör. F#m7):<br><input id="dlgIn" autocomplete="off">' : esc(msg);
+  d.showModal();
+  $('dlgNo').onclick = () => d.close();
+  $('dlgYes').onclick = () => {
+    if (input) { const v = $('dlgIn').value.trim(); if (!Ton.isChord(v)) { $('dlgIn').focus(); return; } palSel = v; d.close(); const ta = $('eChart'); if (!chartChords().includes(v)) ta.value += (ta.value.endsWith('\n') || !ta.value ? '' : '\n') + '[Ek]\n' + v; renderPlace(); return; }
+    d.close(); yes && yes();
+  };
+}
+
+// ---------- Yazdırma (A4) ve Mac uygulaması ----------
+const PCSS = `.pg{box-sizing:border-box;width:190mm;height:277mm;overflow:hidden;page-break-after:always;break-after:page;font-family:Inter,"Helvetica Neue",Arial,sans-serif;color:#000;background:#fff}
+.pg:last-child{page-break-after:auto;break-after:auto}
+.pg.long{height:auto;overflow:visible}
+.pg h2{font-size:17pt;font-weight:800;margin:0;line-height:1.15}
+.pg .meta{font-size:10pt;color:#333;margin:1mm 0 3mm;border-bottom:.3mm solid #999;padding-bottom:2mm}
+.pg .body{column-gap:8mm;column-rule:.3mm solid #bbb;font-size:12pt}
+.pg .ln{break-inside:avoid;white-space:pre-wrap;line-height:1.15;margin:0 0 .15em;color:#000}
+.pg .ln .seg{display:inline-flex;flex-direction:column;vertical-align:bottom}
+.pg .ln .c{color:#000;font-weight:800;font-size:.92em;min-height:1.1em;padding-right:.35em;white-space:pre}
+.pg .ln .w{white-space:pre}
+.pg .ln.has .w:empty::after{content:"\\00a0"}
+.pg .ln.chords{font-weight:800;word-spacing:.5em}
+.pg .ln.lab{font-weight:800;margin-top:.5em;color:#333;font-size:.85em}
+.pg .ln.cmt{font-weight:700;font-style:italic;color:#333;margin:.25em 0 .35em}
+.pg .ln.chorus{border-left:.6mm solid #000;padding-left:.5em}
+.pg .gap{height:.55em;break-inside:avoid}`;
+{ const st = document.createElement('style'); st.textContent = PCSS; document.head.appendChild(st); }
+// Her şarkı bir A4 sayfasına: önce satır kırılmadan sığan en büyük yazı (en az 12 pt), olmazsa kırılarak;
+// yine sığmazsa 10 pt'de sonraki sayfaya taşar.
+function fitPages(root) {
+  function wraps(b) {
+    var ls = b.querySelectorAll('.ln.has');
+    for (var i = 0; i < ls.length; i++) { var sg = ls[i].querySelectorAll('.seg'); if (sg.length > 1 && sg[sg.length - 1].offsetTop > sg[0].offsetTop + 2) return true; }
+    return false;
+  }
+  root.querySelectorAll('.pg').forEach(function (pg) {
+    var b = pg.querySelector('.body'); pg.classList.remove('long');
+    var H = pg.getBoundingClientRect().bottom - b.getBoundingClientRect().top - 2;
+    var fits = function () { return b.scrollHeight <= H + 1 && b.scrollWidth <= b.clientWidth + 1; };
+    var best = null;
+    for (var pass = 0; pass < 2 && !best; pass++) {
+      for (var fs = 18; fs >= (pass ? 9 : 12) && !best; fs -= 0.5) {
+        for (var c = 1; c <= 2; c++) {
+          b.style.fontSize = fs + 'pt'; b.style.columnCount = c;
+          if (fits() && (pass || !wraps(b))) { best = [fs, c]; break; }
+        }
+      }
+    }
+    if (best) { b.style.fontSize = best[0] + 'pt'; b.style.columnCount = best[1]; }
+    else { b.style.fontSize = '10pt'; b.style.columnCount = 2; pg.classList.add('long'); }
+  });
+}
+function pages(list) {
+  return list.map((s) => {
+    const k = keyOf(s); const hasL = !!(s.lyrics && s.lyrics.trim());
+    const src = hasL ? s.lyrics : (s.chart || '');
+    const txt = s.origKey && k ? Ton.transposeText(src, s.origKey, k) : src;
+    const d = s.origKey && k ? Ton.semitones(s.origKey, k) : 0;
+    return `<section class="pg"><h2>${esc(s.title)}</h2><div class="meta">${esc(s.artist || '')} · Ton: <b>${esc(k || '–')}</b>${d ? ` (orijinal ${esc(s.origKey)})` : ''}</div><div class="body">${txt.trim() ? renderPro(txt) : '<p>Bu şarkıya henüz akor eklenmedi.</p>'}</div></section>`;
+  }).join('');
+}
+function printDoc(list, name) {
+  return `<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(name)}</title>`
+    + `<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">`
+    + `<style>@page{size:A4;margin:10mm}body{margin:0;background:#9a9a9a;font-family:Inter,Arial,sans-serif}#pb{position:sticky;top:0;text-align:center;padding:8px;background:#222;color:#fff;font-size:15px}#pb button{font:inherit;font-weight:700;padding:8px 18px;border-radius:8px;border:0;margin-left:8px;cursor:pointer}.pg{margin:10mm auto;box-shadow:0 0 0 10mm #fff}@media print{body{background:#fff}#pb{display:none}.pg{margin:0;box-shadow:none}}${PCSS}</style></head><body>`
+    + `<div id="pb">Sahne Akor · ${list.length} şarkı · A4 <button id="pr">Yazdır</button></div>${pages(list)}`
+    + `<script>${fitPages.toString()};addEventListener('load',function(){fitPages(document)});document.getElementById('pr').addEventListener('click',function(){print()});<\/script></body></html>`;
+}
+function toast(t) { const el = $('toast'); el.textContent = t; el.classList.remove('hide'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.add('hide'), 5000); }
+function doPrint(list) {
+  if (!list.length) return;
+  const pa = $('printArea'); pa.innerHTML = pages(list); fitPages(pa);
+  try { window.print(); } catch (e) { toast('Yazdırma açılamadı.'); }
+}
+addEventListener('afterprint', () => { $('printArea').innerHTML = ''; });
+$('printAll').addEventListener('click', () => doPrint(sorted()));
+$('printOne').addEventListener('click', () => { const s = songs.find((x) => x.id === cur); if (s) doPrint([s]); });
+
+// ---------- Eşitleme (GitHub, sadece internet varken) ----------
+let cfg = {}; try { cfg = JSON.parse(localStorage.getItem(LSC) || '{}'); } catch (e) {}
+const saveCfg = () => { try { localStorage.setItem(LSC, JSON.stringify(cfg)); } catch (e) {} };
+const b64e = (str) => { const by = new TextEncoder().encode(str); let bin = ''; for (let i = 0; i < by.length; i += 0x8000) bin += String.fromCharCode.apply(null, by.subarray(i, i + 0x8000)); return btoa(bin); };
+const b64d = (b) => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g, '')), (c) => c.charCodeAt(0)));
+let syncing = false, syncT = null;
+function syncSoon() { clearTimeout(syncT); syncT = setTimeout(sync, 2500); }
+function syncLabel() {
+  const t = cfg.last ? new Date(cfg.last).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'hiç';
+  $('syncBtn').textContent = !cfg.token ? 'Eşitle: kurulmadı' : (navigator.onLine ? 'Eşitlendi ' + t.split(' ').pop() : 'İnternetsiz');
+  $('syncBtn').title = 'Son eşitleme: ' + t;
+}
+// Şarkı başına en son değişen kazanır; silinenler (tomb) diğer cihazlarda da silinir.
+function merge(rem) {
+  const all = new Map();
+  for (const s of rem.songs || []) all.set(s.id, s);
+  for (const s of songs) { const r = all.get(s.id); if (!r || (s.u || 0) >= (r.u || 0)) all.set(s.id, s); }
+  const tb = { ...(rem.tomb || {}), ...tomb };
+  for (const [id, t] of Object.entries(tb)) { const s = all.get(id); if (s && (s.u || 0) <= t) all.delete(id); }
+  return { songs: [...all.values()], tomb: tb };
+}
+async function sync() {
+  if (syncing || !cfg.token || !cfg.repo || !navigator.onLine) { syncLabel(); return; }
+  syncing = true;
+  const url = (cfg.api || 'https://api.github.com') + '/repos/' + cfg.repo + '/contents/songs.json';
+  const H = { Authorization: 'Bearer ' + cfg.token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+  try {
+    for (let tries = 0; tries < 3; tries++) {
+      const r = await fetch(url + '?t=' + Date.now(), { headers: H, cache: 'no-store' });
+      let rem = { songs: [], tomb: {} }, sha;
+      if (r.ok) { const j = await r.json(); sha = j.sha; rem = JSON.parse(b64d(j.content)); }
+      else if (r.status !== 404) throw new Error(r.status === 401 || r.status === 403 ? 'anahtar geçersiz ya da yetkisiz' : 'GitHub ' + r.status);
+      const m = merge(rem);
+      const out = JSON.stringify(m, null, 0);
+      if (out !== JSON.stringify(rem, null, 0)) {
+        const p = await fetch(url, { method: 'PUT', headers: H, body: JSON.stringify({ message: 'Sahne Akor eşitleme', content: b64e(out), ...(sha ? { sha } : {}) }) });
+        if (p.status === 409 || p.status === 422) continue; // başka cihaz araya girdi: tekrar oku
+        if (!p.ok) throw new Error('GitHub ' + p.status);
+      }
+      songs = m.songs; tomb = m.tomb; saveLocal();
+      cfg.last = Date.now(); saveCfg(); status('');
+      renderList(); if (cur && !$('stage').classList.contains('hide')) renderStage();
+      break;
+    }
+  } catch (e) { toast('Eşitlenemedi: ' + (e.message || e) + '. Değişiklikler bu cihazda duruyor.'); }
+  syncing = false; syncLabel();
+}
+$('syncBtn').addEventListener('click', () => {
+  $('sRepo').value = cfg.repo || 'arsuya3d/sahne-akor-veri'; $('sTok').value = cfg.token || '';
+  $('syncInfo').textContent = (navigator.onLine ? 'İnternet var. ' : 'İnternet yok; şarkılar bu cihazdan açılıyor. ') + 'Son eşitleme: ' + (cfg.last ? new Date(cfg.last).toLocaleString('tr-TR') : 'hiç') + '.';
+  $('syncDlg').showModal();
+});
+$('sClose').addEventListener('click', () => $('syncDlg').close());
+$('sNow').addEventListener('click', () => { cfg.repo = $('sRepo').value.trim(); cfg.token = $('sTok').value.trim(); saveCfg(); $('syncDlg').close(); sync(); });
+addEventListener('online', sync); addEventListener('offline', syncLabel);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
+setInterval(() => { if (document.visibilityState === 'visible') sync(); }, 60000);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+// ---------- Veri ----------
+songs = loadLocal(); renderList(); syncLabel();
+status(songs.length ? '' : (cfg.token ? 'Şarkılar indiriliyor…' : 'İlk kurulum: internet varken "Eşitle"ye dokun ve GitHub anahtarını gir. Sonra her şey internetsiz çalışır.'));
+sync();
+}
+</script>
+</body>
+</html>
