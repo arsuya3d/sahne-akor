@@ -1,6 +1,6 @@
 // Sahne Akor: uygulama dosyaları cihazda saklanır, internetsiz açılır.
 // Önce cihazdaki kopya gösterilir; internet varsa arkadan yenisi indirilir (bir sonraki açılışta görünür).
-const C = 'sahne-akor-v3';
+const C = 'sahne-akor-v4';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon2-180.png', 'icon2-192.png', 'icon2-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(C).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== C).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
